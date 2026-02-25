@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Car App</title>
+
+<style>
+:root{
+--bg:#111;
+--card:#1c1c1c;
+--text:#fff;
+--accent:#ff3c3c;
+}
+.light{
+--bg:#f4f4f4;
+--card:#fff;
+--text:#111;
+--accent:#0077ff;
+}
+body{
+margin:0;
+font-family:Segoe UI;
+background:var(--bg);
+color:var(--text);
+transition:0.3s;
+}
+header{
+display:flex;
+flex-wrap:wrap;
+justify-content:space-between;
+align-items:center;
+padding:15px;
+background:var(--accent);
+color:white;
+}
+button{
+padding:6px 10px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+background:black;
+color:white;
+margin:3px;
+}
+input,select{
+padding:6px;
+border-radius:5px;
+border:none;
+margin:5px;
+}
+.container{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:15px;
+padding:15px;
+}
+.card{
+background:var(--card);
+border-radius:12px;
+overflow:hidden;
+box-shadow:0 5px 15px rgba(0,0,0,0.4);
+transition:0.3s;
+}
+.card:hover{ transform:translateY(-5px); }
+.card img{
+width:100%;
+height:140px;
+object-fit:cover;
+}
+.actions{
+display:flex;
+justify-content:space-around;
+padding-bottom:10px;
+}
+.modal{
+display:none;
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,0.7);
+justify-content:center;
+align-items:center;
+}
+.box{
+background:var(--card);
+padding:20px;
+border-radius:10px;
+width:300px;
+max-height:80vh;
+overflow:auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🚗 Car Showroom</h2>
+
+<div>
+<input type="text" id="search" placeholder="Search..." onkeyup="renderCars()">
+<select id="brandFilter" onchange="renderCars()">
+<option value="All">All Brands</option>
+<option>BMW</option>
+<option>Mahindra</option>
+<option>Tesla</option>
+<option>Audi</option>
+<option>Mercedes</option>
+</select>
+
+<button onclick="toggleMode()">🌙</button>
+<button onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
+<button onclick="openAuth()">Login</button>
+<button onclick="openOrders()">Orders</button>
+<span id="clock"></span>
+</div>
+</header>
+
+<div class="container" id="carContainer"></div>
+
+<!-- LOGIN -->
+<div class="modal" id="authModal">
+<div class="box">
+<h3>Login</h3>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<button onclick="closeAuth()">Close</button>
+</div>
+</div>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+<div class="box">
+<h3>Your Cart</h3>
+<div id="cartItems"></div>
+<button onclick="checkout()">Checkout</button>
+<button onclick="closeCart()">Close</button>
+</div>
+</div>
+
+<!-- ORDERS -->
+<div class="modal" id="orderModal">
+<div class="box">
+<h3>Your Orders</h3>
+<div id="orderList"></div>
+<button onclick="closeOrders()">Close</button>
+</div>
+</div>
+
+<script>
+
+// CLOCK
+setInterval(()=>{ clock.innerText=new Date().toLocaleTimeString(); },1000);
+
+// MODE
+function toggleMode(){ document.body.classList.toggle("light"); }
+
+// LOGIN
+function login(){
+localStorage.setItem("user",username.value);
+alert("Logged in");
+closeAuth();
+}
+function openAuth(){ authModal.style.display="flex"; }
+function closeAuth(){ authModal.style.display="none"; }
+
+// CAR DATA (20 Cars)
+const cars=[
+{name:"BMW X5",brand:"BMW",price:65000,img:"https://images.unsplash.com/photo-1555215695-3004980ad54e"},
+{name:"BMW M4",brand:"BMW",price:75000,img:"https://images.unsplash.com/photo-1616455579100-2ceaa4eb2d37"},
+{name:"Mahindra Thar",brand:"Mahindra",price:1500000,img:"https://images.unsplash.com/photo-1626668893632-6f3a4466d4a1"},
+{name:"Mahindra XUV700",brand:"Mahindra",price:2200000,img:"https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6"},
+{name:"Tesla Model S",brand:"Tesla",price:80000,img:"https://images.unsplash.com/photo-1619767886558-efdc259cde1a"},
+{name:"Tesla Model X",brand:"Tesla",price:95000,img:"https://images.unsplash.com/photo-1583121274602-3e2820c69888"},
+{name:"Audi A6",brand:"Audi",price:55000,img:"https://images.unsplash.com/photo-1502877338535-766e1452684a"},
+{name:"Audi Q7",brand:"Audi",price:70000,img:"https://images.unsplash.com/photo-1541899481282-d53bffe3c35d"},
+{name:"Mercedes C-Class",brand:"Mercedes",price:50000,img:"https://images.unsplash.com/photo-1617814076668-8df7e9b3d1e9"},
+{name:"Mercedes G-Wagon",brand:"Mercedes",price:120000,img:"https://images.unsplash.com/photo-1603386329225-868f9b1ee6d9"},
+{name:"BMW i8",brand:"BMW",price:90000,img:"https://images.unsplash.com/photo-1549924231-f129b911e442"},
+{name:"Mahindra Scorpio",brand:"Mahindra",price:1800000,img:"https://images.unsplash.com/photo-1580273916550-e323be2ae537"},
+{name:"Tesla Model 3",brand:"Tesla",price:60000,img:"https://images.unsplash.com/photo-1593941707882-a5bba53bcb77"},
+{name:"Audi R8",brand:"Audi",price:150000,img:"https://images.unsplash.com/photo-1511919884226-fd3cad34687c"},
+{name:"Mercedes E-Class",brand:"Mercedes",price:65000,img:"https://images.unsplash.com/photo-1549924231-f129b911e442"},
+{name:"BMW X7",brand:"BMW",price:85000,img:"https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8"},
+{name:"Mahindra Bolero",brand:"Mahindra",price:1100000,img:"https://images.unsplash.com/photo-1590362891991-f776e747a588"},
+{name:"Tesla Cybertruck",brand:"Tesla",price:99000,img:"https://images.unsplash.com/photo-1603386329225-868f9b1ee6d9"},
+{name:"Audi Q8",brand:"Audi",price:80000,img:"https://images.unsplash.com/photo-1502877338535-766e1452684a"},
+{name:"Mercedes AMG",brand:"Mercedes",price:140000,img:"https://images.unsplash.com/photo-1616455579100-2ceaa4eb2d37"}
+];
+
+let cart=[];
+
+// RENDER
+function renderCars(){
+let searchText=search.value.toLowerCase();
+let brand=brandFilter.value;
+carContainer.innerHTML="";
+cars.filter(car=>{
+return (brand==="All"||car.brand===brand) &&
+car.name.toLowerCase().includes(searchText);
+}).forEach(car=>{
+carContainer.innerHTML+=`
+<div class="card">
+<img src="${car.img}">
+<h3>${car.name}</h3>
+<p>$${car.price}</p>
+<div class="actions">
+<button onclick='addToCart(${JSON.stringify(car)})'>Add</button>
+</div>
+</div>`;
+});
+}
+renderCars();
+
+// CART
+function addToCart(car){
+cart.push(car);
+cartCount.innerText=cart.length;
+}
+function openCart(){
+cartModal.style.display="flex";
+cartItems.innerHTML="";
+cart.forEach(c=>{
+cartItems.innerHTML+=`<p>${c.name} - $${c.price}</p>`;
+});
+}
+function closeCart(){ cartModal.style.display="none"; }
+
+function checkout(){
+let orders=JSON.parse(localStorage.getItem("orders"))||[];
+orders.push(...cart);
+localStorage.setItem("orders",JSON.stringify(orders));
+cart=[];
+cartCount.innerText=0;
+alert("Order Placed!");
+closeCart();
+}
+
+// ORDERS
+function openOrders(){
+orderModal.style.display="flex";
+let orders=JSON.parse(localStorage.getItem("orders"))||[];
+orderList.innerHTML="";
+orders.forEach(o=>{
+orderList.innerHTML+=`<p>${o.name} - $${o.price}</p>`;
+});
+}
+function closeOrders(){ orderModal.style.display="none"; }
+
+</script>
+
+</body>
+</html>
